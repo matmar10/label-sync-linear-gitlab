@@ -1,0 +1,40 @@
+# label-sync configuration
+# Tokens are read from env: LINEAR_API_KEY and GITLAB_TOKEN (never put them here).
+
+# Source-of-truth direction:
+#   linear-to-gitlab  – Linear is canonical; GitLab labels mirror Linear (default)
+#   gitlab-to-linear  – GitLab is canonical; Linear labels mirror GitLab
+#   bidirectional     – labels created on either side are created on the other (additive, never deletes)
+direction: linear-to-gitlab
+
+gitlab:
+  baseUrl: https://gitlab.com
+  group: palla-financial          # group full path or numeric id; labels are managed at the GROUP level
+  includeAncestorGroups: false    # only manage this group's own labels, not inherited ones
+
+linear:
+  # teamKey: ENG                  # optional. When set, syncs this team's labels + workspace-shared.
+                                  # When omitted, syncs workspace-shared labels only.
+
+# Linear label groups <-> GitLab scoped labels. e.g. Linear group "Reliability Pillar" > "Resilience"
+# maps to GitLab "Reliability Pillar::Resilience".
+scopedSeparator: "::"
+
+caseInsensitive: true             # treat "Bug" and "bug" as the same label
+syncColor: true
+syncDescription: true
+
+# One-way modes only: delete labels on the target that don't exist on the source (true mirror).
+# Ignored in bidirectional mode. Leave false to be safe; flip on with --delete-orphans when ready.
+deleteOrphans: false
+
+# Bidirectional mode only: how to resolve color/description differences.
+#   prefer-linear | prefer-gitlab | skip
+conflictResolution: prefer-linear
+
+# Optional name filters (support * wildcard). Empty include = all labels.
+include: []
+exclude: []
+  # - "Reliability Pillar::*"     # example: skip an entire scoped group
+
+dryRun: false                     # CLI --dry-run / --apply override this

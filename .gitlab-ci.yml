@@ -1,0 +1,33 @@
+# Scheduled Linear <-> GitLab label sync.
+#
+# Setup:
+#   1. Project CI/CD Variables (Settings > CI/CD > Variables), both masked:
+#        LINEAR_API_KEY  – Linear personal API key (Settings > Security & access > API)
+#        GITLAB_TOKEN    – group/personal access token with `api` scope on palla-financial
+#   2. Create a pipeline schedule (Build > Pipeline schedules), e.g. daily, on the default branch.
+#
+# The scheduled run executes a dry run by default for safety on the first pass; flip APPLY=true
+# (a CI/CD variable, or a schedule variable) once you've reviewed the planned changes.
+
+stages:
+  - sync
+
+label-sync:
+  stage: sync
+  image: node:20-alpine
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'      # allow manual "Run pipeline" too
+  variables:
+    APPLY: "false"                            # set to "true" in the schedule once reviewed
+  before_script:
+    - cd label-sync
+    - npm ci
+    - npm run build
+  script:
+    - >
+      if [ "$APPLY" = "true" ]; then
+        node dist/index.js --config label-sync.config.yaml --apply;
+      else
+        node dist/index.js --config label-sync.config.yaml --dry-run;
+      fi
