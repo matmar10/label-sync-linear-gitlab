@@ -33,8 +33,10 @@ source doesn't have. Off by default — turn it on with `--delete-orphans` once 
 npm install
 npm run build
 
-export LINEAR_API_KEY=lin_api_...      # Linear > Settings > Security & access > API
-export GITLAB_TOKEN=glpat-...          # GitLab token with `api` scope on the group
+# Provide credentials via a .env file in this directory (auto-loaded):
+#   LINEAR_API_KEY=lin_api_...   # Linear > Settings > Security & access > API
+#   GITLAB_TOKEN=glpat-...       # GitLab token with `api` scope on the group
+# ...or export them as real env vars (which take precedence over .env).
 
 # Preview (no changes):
 node dist/index.js --dry-run
@@ -42,6 +44,10 @@ node dist/index.js --dry-run
 # Apply:
 node dist/index.js --apply
 ```
+
+Credentials are read from the environment, falling back to a `.env` file if present
+(default `./.env`, override with `--env-file <path>`). Real env vars win over `.env`,
+so CI/CD variables override a committed-by-accident file. `.env` is gitignored.
 
 Or run from source without building: `npm run dev -- --dry-run`.
 

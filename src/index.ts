@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { loadConfig } from './config.js';
+import { loadDotEnv } from './env.js';
 import { log } from './logger.js';
 import { runSync } from './sync.js';
 import type { Direction } from './types.js';
@@ -11,6 +12,7 @@ Usage:
 
 Options:
   -c, --config <path>     Path to YAML config (default: ./label-sync.config.yaml)
+      --env-file <path>   Path to a .env file to load (default: ./.env if present)
       --direction <dir>   Override direction: linear-to-gitlab | gitlab-to-linear | bidirectional
       --dry-run           Plan only; make no changes (default unless --apply)
       --apply             Apply changes (overrides config dryRun)
@@ -18,20 +20,21 @@ Options:
       --no-delete         Disable deletions even if config enables them
   -h, --help              Show this help
 
-Environment:
+Environment (read from process env, or a .env file if present):
   LINEAR_API_KEY          Linear personal API key  (required)
   GITLAB_TOKEN            GitLab token with 'api' scope (required)
 `;
 
 interface Cli {
   config: string;
+  envFile: string;
   direction?: Direction;
   dryRun?: boolean;
   deleteOrphans?: boolean;
 }
 
 function parseArgs(argv: string[]): Cli {
-  const cli: Cli = { config: 'label-sync.config.yaml' };
+  const cli: Cli = { config: 'label-sync.config.yaml', envFile: '.env' };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     switch (arg) {
@@ -43,6 +46,9 @@ function parseArgs(argv: string[]): Cli {
       case '-c':
       case '--config':
         cli.config = argv[++i] ?? cli.config;
+        break;
+      case '--env-file':
+        cli.envFile = argv[++i] ?? cli.envFile;
         break;
       case '--direction':
         cli.direction = argv[++i] as Direction;
@@ -70,6 +76,8 @@ function parseArgs(argv: string[]): Cli {
 
 async function main(): Promise<void> {
   const cli = parseArgs(process.argv.slice(2));
+
+  loadDotEnv(cli.envFile);
 
   const linearApiKey = process.env.LINEAR_API_KEY;
   const gitlabToken = process.env.GITLAB_TOKEN;
